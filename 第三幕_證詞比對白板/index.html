@@ -198,58 +198,110 @@
       font-size: .96rem;
     }
 
-    .board {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 14px;
+    .board-shell {
       margin-top: 18px;
-    }
-
-    .column {
-      min-height: 470px;
-      padding: 14px;
-      border: 2px dashed rgba(217,180,100,.38);
+      overflow-x: auto;
+      border: 1px solid rgba(217,180,100,.42);
       border-radius: 10px;
       background: rgba(0,0,0,.35);
       box-shadow: 0 18px 48px rgba(0,0,0,.32);
-      transition: border-color .16s ease, background .16s ease, box-shadow .16s ease;
     }
 
-    .column h2 {
-      margin: 0 0 6px;
+    .board {
+      min-width: 980px;
+      display: grid;
+      grid-template-columns: 156px repeat(3, minmax(0, 1fr));
+    }
+
+    .table-corner,
+    .table-header,
+    .row-label,
+    .evidence-cell {
+      border-right: 1px solid rgba(217,180,100,.28);
+      border-bottom: 1px solid rgba(217,180,100,.28);
+    }
+
+    .board > :nth-child(4n) {
+      border-right: 0;
+    }
+
+    .table-corner,
+    .table-header {
+      min-height: 92px;
+      display: grid;
+      place-content: center;
+      gap: 6px;
+      padding: 12px;
       color: var(--gold);
+      background: rgba(19,29,20,.9);
       text-align: center;
-      font-size: 1.32rem;
+      font-weight: 900;
     }
 
-    .column small {
-      display: block;
-      min-height: 42px;
-      margin-bottom: 10px;
+    .table-corner {
+      color: rgba(248,236,210,.72);
+      font-size: .98rem;
+    }
+
+    .table-header strong {
+      font-size: 1.22rem;
+    }
+
+    .table-header small {
       color: rgba(248,236,210,.66);
+      font-size: .84rem;
+      font-weight: 400;
       line-height: 1.55;
-      text-align: center;
     }
 
-    .column.over {
-      border-color: rgba(248,218,145,.9);
-      box-shadow: 0 0 28px rgba(217,180,100,.22);
+    .row-label {
+      min-height: 112px;
+      display: grid;
+      align-content: center;
+      gap: 5px;
+      padding: 14px;
+      color: var(--gold);
+      background: rgba(11,16,12,.8);
+      font-weight: 900;
+      line-height: 1.4;
     }
 
-    .column.correct-drop {
-      border-style: solid;
-      border-color: rgba(132,205,107,.86);
-      background: rgba(58,103,55,.25);
+    .row-label small {
+      color: rgba(248,236,210,.56);
+      font-weight: 400;
+      line-height: 1.45;
     }
 
-    .column.wrong {
+    .evidence-cell {
+      min-height: 112px;
+      padding: 10px;
+      background: rgba(0,0,0,.23);
+      transition: background .16s ease, box-shadow .16s ease;
+    }
+
+    .evidence-cell.over {
+      background: rgba(217,180,100,.12);
+      box-shadow: inset 0 0 26px rgba(217,180,100,.28);
+    }
+
+    .evidence-cell.correct-drop {
+      background: rgba(58,103,55,.3);
+      box-shadow: inset 0 0 0 1px rgba(132,205,107,.72);
+    }
+
+    .evidence-cell.wrong {
       animation: wrong .22s ease;
     }
 
     .pile {
-      min-height: 120px;
+      min-height: 90px;
       display: grid;
-      gap: 9px;
+      place-items: center;
+    }
+
+    .empty-cell {
+      color: rgba(248,236,210,.36);
+      font-size: .9rem;
     }
 
     .tray-wrap {
@@ -298,6 +350,7 @@
     }
 
     .card.locked {
+      width: 100%;
       cursor: default;
       background: linear-gradient(180deg, #e8f3d2, #b7d597);
       border-color: rgba(132,205,107,.9);
@@ -354,7 +407,7 @@
     }
 
     @media (max-width: 980px) {
-      .guide, .board {
+      .guide {
         grid-template-columns: 1fr;
       }
     }
@@ -389,7 +442,7 @@
       <div class="scene-head">
         <div class="eyebrow">第三幕｜核心證詞對照</div>
         <h1>證詞比對白板｜相同的事件，不同的真相</h1>
-        <p>請把關鍵線索拖到正確欄位。你會發現：證詞越完整，真相反而越分裂。</p>
+        <p>請把關鍵線索拖到正確人物欄；歸檔後，相同項目會自動排列在同一列。你會發現：證詞越完整，真相反而越分裂。</p>
       </div>
 
       <section class="guide" aria-label="三位核心證人提示">
@@ -416,7 +469,9 @@
         </article>
       </section>
 
-      <section id="board" class="board" aria-label="證詞比對白板"></section>
+      <div class="board-shell">
+        <section id="board" class="board" role="table" aria-label="三位核心人物證詞對照表"></section>
+      </div>
 
       <section class="tray-wrap" aria-label="線索卡背包">
         <div class="tray-head">
@@ -457,22 +512,30 @@
       }
     ];
 
+    const ROWS = [
+      { id: "death", title: "武士死因", hint: "武士如何死亡？" },
+      { id: "weapon", title: "凶器", hint: "造成死亡的武器為何？" },
+      { id: "untie", title: "誰鬆綁", hint: "誰解開武士身上的繩子？" },
+      { id: "escape", title: "誰先逃走", hint: "人物離開現場的順序為何？" },
+      { id: "masago-image", title: "真砂形象", hint: "證詞如何描寫真砂？" }
+    ];
+
     const CARDS = [
-      { id: "t1", text: "武士死因：決鬥後被大刀殺死", answer: "tajomaru" },
-      { id: "t2", text: "凶器：大刀", answer: "tajomaru" },
-      { id: "t3", text: "誰鬆綁：多襄丸為了決鬥替武士鬆綁", answer: "tajomaru" },
-      { id: "t4", text: "誰先逃走：真砂在決鬥時逃走", answer: "tajomaru" },
-      { id: "t5", text: "真砂形象：激起慾望、要求兩男決鬥的女人", answer: "tajomaru" },
-      { id: "m1", text: "武士死因：被真砂以匕首刺死", answer: "masago" },
-      { id: "m2", text: "凶器：匕首", answer: "masago" },
-      { id: "m3", text: "誰鬆綁：真砂殺夫後替武士解開繩子", answer: "masago" },
-      { id: "m4", text: "誰先逃走：多襄丸先逃走", answer: "masago" },
-      { id: "m5", text: "真砂形象：受辱後因丈夫眼神而崩潰的女人", answer: "masago" },
-      { id: "s1", text: "武士死因：自己以匕首自殺", answer: "samurai" },
-      { id: "s2", text: "凶器：匕首", answer: "samurai" },
-      { id: "s3", text: "誰鬆綁：多襄丸離開前割斷繩子", answer: "samurai" },
-      { id: "s4", text: "誰先逃走：真砂先逃走，多襄丸後離開", answer: "samurai" },
-      { id: "s5", text: "真砂形象：被強盜誘惑、甚至要求殺夫的女人", answer: "samurai" }
+      { id: "t1", text: "武士死因：決鬥後被大刀殺死", answer: "tajomaru", topic: "death" },
+      { id: "t2", text: "凶器：大刀", answer: "tajomaru", topic: "weapon" },
+      { id: "t3", text: "誰鬆綁：多襄丸為了決鬥替武士鬆綁", answer: "tajomaru", topic: "untie" },
+      { id: "t4", text: "誰先逃走：真砂在決鬥時逃走", answer: "tajomaru", topic: "escape" },
+      { id: "t5", text: "真砂形象：激起慾望、要求兩男決鬥的女人", answer: "tajomaru", topic: "masago-image" },
+      { id: "m1", text: "武士死因：被真砂以匕首刺死", answer: "masago", topic: "death" },
+      { id: "m2", text: "凶器：匕首", answer: "masago", topic: "weapon" },
+      { id: "m3", text: "誰鬆綁：真砂殺夫後替武士解開繩子", answer: "masago", topic: "untie" },
+      { id: "m4", text: "誰先逃走：多襄丸先逃走", answer: "masago", topic: "escape" },
+      { id: "m5", text: "真砂形象：受辱後因丈夫眼神而崩潰的女人", answer: "masago", topic: "masago-image" },
+      { id: "s1", text: "武士死因：自己以匕首自殺", answer: "samurai", topic: "death" },
+      { id: "s2", text: "凶器：匕首", answer: "samurai", topic: "weapon" },
+      { id: "s3", text: "誰鬆綁：多襄丸離開前割斷繩子", answer: "samurai", topic: "untie" },
+      { id: "s4", text: "誰先逃走：真砂先逃走，多襄丸後離開", answer: "samurai", topic: "escape" },
+      { id: "s5", text: "真砂形象：被強盜誘惑、甚至要求殺夫的女人", answer: "samurai", topic: "masago-image" }
     ];
 
     const $ = id => document.getElementById(id);
@@ -508,13 +571,16 @@
     function forceComplete() {
       resetBoard();
       CARDS.forEach(cardData => {
-        const column = document.querySelector(`.column[data-column="${cardData.answer}"]`);
+        const cell = document.querySelector(
+          `.evidence-cell[data-column="${cardData.answer}"][data-topic="${cardData.topic}"]`
+        );
         const card = document.querySelector(`.card[data-card="${cardData.id}"]`);
-        if (!column || !card) return;
+        if (!cell || !card) return;
         card.classList.add("locked");
         card.draggable = false;
-        column.querySelector(".pile").appendChild(card);
-        column.classList.add("correct-drop");
+        cell.querySelector(".empty-cell")?.remove();
+        cell.querySelector(".pile").appendChild(card);
+        cell.classList.add("correct-drop");
         placed.add(cardData.id);
       });
       localStorage.setItem("core_comparison_done", "true");
@@ -524,26 +590,39 @@
     }
 
     function renderBoard() {
-      $("board").innerHTML = COLUMNS.map(column => `
-        <section class="column" data-column="${column.id}">
-          <h2>${column.title}</h2>
-          <small>${column.note}</small>
-          <div class="pile"></div>
-        </section>
-      `).join("");
+      $("board").innerHTML = `
+        <div class="table-corner" role="columnheader">比對項目</div>
+        ${COLUMNS.map(column => `
+          <div class="table-header" role="columnheader">
+            <strong>${column.title}</strong>
+            <small>${column.note}</small>
+          </div>
+        `).join("")}
+        ${ROWS.map(row => `
+          <div class="row-label" role="rowheader">
+            <span>${row.title}</span>
+            <small>${row.hint}</small>
+          </div>
+          ${COLUMNS.map(column => `
+            <section class="evidence-cell" role="cell" data-column="${column.id}" data-topic="${row.id}" aria-label="${column.title}：${row.title}">
+              <div class="pile"><span class="empty-cell">等待線索</span></div>
+            </section>
+          `).join("")}
+        `).join("")}
+      `;
 
-      document.querySelectorAll(".column").forEach(column => {
-        column.addEventListener("dragover", event => {
+      document.querySelectorAll(".evidence-cell").forEach(cell => {
+        cell.addEventListener("dragover", event => {
           event.preventDefault();
-          column.classList.add("over");
+          cell.classList.add("over");
         });
-        column.addEventListener("dragleave", () => column.classList.remove("over"));
-        column.addEventListener("drop", event => {
+        cell.addEventListener("dragleave", () => cell.classList.remove("over"));
+        cell.addEventListener("drop", event => {
           event.preventDefault();
-          column.classList.remove("over");
+          cell.classList.remove("over");
           const id = event.dataTransfer.getData("text/plain");
           const card = document.querySelector(`.card[data-card="${id}"]`);
-          if (card) handleDrop(column, card);
+          if (card) handleDrop(cell, card);
         });
       });
     }
@@ -551,7 +630,7 @@
     function renderTray() {
       const remaining = shuffle(CARDS.filter(card => !placed.has(card.id)));
       $("tray").innerHTML = remaining.map(card => `
-        <div class="card" draggable="true" data-card="${card.id}" data-answer="${card.answer}">${card.text}</div>
+        <div class="card" draggable="true" data-card="${card.id}" data-answer="${card.answer}" data-topic="${card.topic}">${card.text}</div>
       `).join("");
       bindCards();
     }
@@ -585,50 +664,56 @@
       if (!drag) return;
       drag.ghost.style.left = `${event.clientX}px`;
       drag.ghost.style.top = `${event.clientY}px`;
-      document.querySelectorAll(".column.over").forEach(column => column.classList.remove("over"));
-      const column = columnAt(event.clientX, event.clientY);
-      if (column) column.classList.add("over");
+      document.querySelectorAll(".evidence-cell.over").forEach(cell => cell.classList.remove("over"));
+      const cell = cellAt(event.clientX, event.clientY);
+      if (cell) cell.classList.add("over");
     }
 
     function endPointerDrag(event) {
       if (!drag) return;
-      const column = columnAt(event.clientX, event.clientY);
+      const cell = cellAt(event.clientX, event.clientY);
       const card = drag.card;
       cancelPointerDrag();
-      if (column) handleDrop(column, card);
+      if (cell) handleDrop(cell, card);
     }
 
     function cancelPointerDrag() {
       if (!drag) return;
       drag.ghost.remove();
-      document.querySelectorAll(".column.over").forEach(column => column.classList.remove("over"));
+      document.querySelectorAll(".evidence-cell.over").forEach(cell => cell.classList.remove("over"));
       document.removeEventListener("pointermove", movePointerDrag);
       document.removeEventListener("pointerup", endPointerDrag);
       document.removeEventListener("pointercancel", cancelPointerDrag);
       drag = null;
     }
 
-    function columnAt(x, y) {
+    function cellAt(x, y) {
       if (drag?.ghost) drag.ghost.style.display = "none";
-      const column = document.elementFromPoint(x, y)?.closest?.(".column");
+      const cell = document.elementFromPoint(x, y)?.closest?.(".evidence-cell");
       if (drag?.ghost) drag.ghost.style.display = "";
-      return column;
+      return cell;
     }
 
-    function handleDrop(column, card) {
+    function handleDrop(cell, card) {
       if (card.classList.contains("locked")) return;
-      if (card.dataset.answer !== column.dataset.column) {
-        column.classList.remove("wrong");
-        void column.offsetWidth;
-        column.classList.add("wrong");
+      if (card.dataset.answer !== cell.dataset.column) {
+        cell.classList.remove("wrong");
+        void cell.offsetWidth;
+        cell.classList.add("wrong");
         showToast("這張線索卡不屬於這份證詞，請回到三人的說法差異再判斷。");
         return;
       }
 
+      const destination = document.querySelector(
+        `.evidence-cell[data-column="${card.dataset.answer}"][data-topic="${card.dataset.topic}"]`
+      );
+      if (!destination) return;
+
       card.classList.add("locked");
       card.draggable = false;
-      column.querySelector(".pile").appendChild(card);
-      column.classList.add("correct-drop");
+      destination.querySelector(".empty-cell")?.remove();
+      destination.querySelector(".pile").appendChild(card);
+      destination.classList.add("correct-drop");
       placed.add(card.dataset.card);
       updateStatus();
 
