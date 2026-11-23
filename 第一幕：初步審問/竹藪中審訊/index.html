@@ -1006,7 +1006,13 @@
       "core_tajomaru",
       "core_masago",
       "core_samurai",
-      "core_comparison_done"
+      "core_score_tajomaru",
+      "core_score_masago",
+      "core_score_samurai",
+      "core_comparison_done",
+      "comparison_score",
+      "bamboo_completed_at",
+      "bamboo_final_certificate"
     ];
 
     const $ = id => document.getElementById(id);
@@ -1059,6 +1065,7 @@
           localStorage.setItem(key, JSON.stringify({
             status: "passed",
             witness,
+            accuracy: 100,
             preview: true
           }));
         }
@@ -1126,16 +1133,18 @@
         ["bamboo_report_constable", "捕吏"],
         ["bamboo_report_oldwoman", "老媼"]
       ].forEach(([key, witness]) => {
-        localStorage.setItem(key, JSON.stringify({ status: "passed", witness, preview: true }));
+        localStorage.setItem(key, JSON.stringify({ status: "passed", witness, accuracy: 100, preview: true }));
       });
     }
 
     function seedSecondActDone() {
       ["core_tajomaru", "core_masago", "core_samurai"].forEach(key => localStorage.setItem(key, "true"));
+      ["tajomaru", "masago", "samurai"].forEach(id => localStorage.setItem(`core_score_${id}`, "100"));
     }
 
     function seedThirdActDone() {
       localStorage.setItem("core_comparison_done", "true");
+      localStorage.setItem("comparison_score", "100");
     }
 
     function refreshAll() {

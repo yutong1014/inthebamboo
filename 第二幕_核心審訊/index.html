@@ -971,7 +971,15 @@
       ["c15", "真砂形象：被強盜誘惑、甚至要求殺夫的女人", "samurai"]
     ].map(([id, text, answer]) => ({ id, text, answer }));
 
-    const CORE_KEYS = ["core_tajomaru", "core_masago", "core_samurai", "core_comparison_done"];
+    const CORE_KEYS = [
+      "core_tajomaru",
+      "core_masago",
+      "core_samurai",
+      "core_score_tajomaru",
+      "core_score_masago",
+      "core_score_samurai",
+      "core_comparison_done"
+    ];
     const $ = id => document.getElementById(id);
     let activeWitness = null;
     let roleState = null;
@@ -1001,6 +1009,7 @@
         button.addEventListener("click", () => {
           if (button.dataset.teacher === "complete") {
             ["core_tajomaru", "core_masago", "core_samurai"].forEach(key => localStorage.setItem(key, "true"));
+            ["tajomaru", "masago", "samurai"].forEach(id => localStorage.setItem(`core_score_${id}`, "100"));
             showToast("已補齊第二幕三位核心證詞。");
             showCoreRoom();
           }
@@ -1076,7 +1085,7 @@
     function openRole(id) {
       activeWitness = CORE_WITNESSES.find(item => item.id === id);
       if (!activeWitness) return;
-      roleState = { answered: new Set(), sequenceDone: false };
+      roleState = { answered: new Set(), wrongQuiz: 0, sequenceMistakes: 0, sequenceDone: false };
       $("roleTitle").textContent = activeWitness.name;
       $("roleIdentity").textContent = activeWitness.identity;
       $("roleModalPanel").style.setProperty("--modal-art", activeWitness.modalArt);
@@ -1157,7 +1166,10 @@
             opt.disabled = true;
             if (idx === question.answer) opt.classList.add("correct");
           });
-          if (optionIndex !== question.answer) button.classList.add("wrong");
+          if (optionIndex !== question.answer) {
+            button.classList.add("wrong");
+            roleState.wrongQuiz += 1;
+          }
           const feedback = card.querySelector(".feedback");
           feedback.textContent = question.feedback;
           feedback.hidden = false;
@@ -1221,6 +1233,7 @@
       const feedback = $("sortFeedback");
       feedback.hidden = false;
       if (!correct) {
+        roleState.sequenceMistakes += 1;
         panel.classList.remove("wrong");
         void panel.offsetWidth;
         panel.classList.add("wrong");
@@ -1241,8 +1254,10 @@
       button.style.opacity = ready ? "1" : ".55";
       button.onclick = () => {
         if (!ready) return;
+        const roleScore = Math.max(0, 100 - roleState.wrongQuiz * 20 - roleState.sequenceMistakes * 10);
         localStorage.setItem(activeWitness.key, "true");
-        showToast(`${activeWitness.name}核心證詞已記錄。`);
+        localStorage.setItem(`core_score_${activeWitness.id}`, String(roleScore));
+        showToast(`${activeWitness.name}核心證詞已記錄，本關 ${roleScore} 分。`);
         closeRoleModal();
         showCoreRoom();
       };

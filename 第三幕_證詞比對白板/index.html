@@ -541,6 +541,7 @@
     const $ = id => document.getElementById(id);
     const placed = new Set();
     let drag = null;
+    let wrongDrops = 0;
 
     init();
 
@@ -584,6 +585,7 @@
         placed.add(cardData.id);
       });
       localStorage.setItem("core_comparison_done", "true");
+      localStorage.setItem("comparison_score", "100");
       $("summary").hidden = false;
       updateStatus();
       showToast("已顯示第三幕完成狀態。");
@@ -697,6 +699,7 @@
     function handleDrop(cell, card) {
       if (card.classList.contains("locked")) return;
       if (card.dataset.answer !== cell.dataset.column) {
+        wrongDrops += 1;
         cell.classList.remove("wrong");
         void cell.offsetWidth;
         cell.classList.add("wrong");
@@ -718,7 +721,9 @@
       updateStatus();
 
       if (placed.size === CARDS.length) {
+        const comparisonScore = Math.max(0, 100 - wrongDrops * 5);
         localStorage.setItem("core_comparison_done", "true");
+        localStorage.setItem("comparison_score", String(comparisonScore));
         $("summary").hidden = false;
         $("summary").scrollIntoView({ behavior: "smooth", block: "nearest" });
         showToast("證詞比對完成：你已看見三份證詞在關鍵處如何分裂。");
@@ -727,7 +732,9 @@
 
     function resetBoard() {
       placed.clear();
+      wrongDrops = 0;
       localStorage.removeItem("core_comparison_done");
+      localStorage.removeItem("comparison_score");
       $("summary").hidden = true;
       renderBoard();
       renderTray();

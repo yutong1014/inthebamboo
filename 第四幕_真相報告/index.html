@@ -165,6 +165,121 @@
       font-size: clamp(1.04rem, 2vw, 1.22rem);
     }
 
+    .certificate-panel {
+      margin: 28px auto 0;
+      padding: clamp(18px, 3vw, 28px);
+      border: 1px solid rgba(91,55,22,.34);
+      border-radius: 8px;
+      background: rgba(255,250,229,.48);
+      text-align: left;
+    }
+
+    .certificate-panel h3 {
+      margin: 4px 0 8px;
+      color: #6e271f;
+      font-size: clamp(1.35rem, 3vw, 2rem);
+      text-align: center;
+    }
+
+    .certificate-panel > p {
+      margin-bottom: 14px;
+      font-size: 1rem;
+      text-align: center;
+    }
+
+    .certificate-kicker {
+      display: block;
+      color: #74522d;
+      font-size: .88rem;
+      font-weight: 900;
+      text-align: center;
+    }
+
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin: 18px 0;
+    }
+
+    .score-item {
+      min-height: 96px;
+      display: grid;
+      place-content: center;
+      gap: 5px;
+      padding: 12px;
+      border: 1px solid rgba(91,55,22,.28);
+      border-radius: 6px;
+      background: rgba(255,248,218,.62);
+      text-align: center;
+    }
+
+    .score-item span {
+      color: #74522d;
+      font-size: .9rem;
+      font-weight: 900;
+    }
+
+    .score-item strong {
+      color: #6e271f;
+      font-size: 1.65rem;
+    }
+
+    .score-item.total {
+      background: rgba(190,145,62,.18);
+    }
+
+    .name-entry {
+      display: grid;
+      grid-template-columns: minmax(180px, 1fr) auto;
+      gap: 12px;
+      align-items: end;
+      margin-top: 14px;
+    }
+
+    .name-field {
+      display: grid;
+      gap: 6px;
+      color: #51351f;
+      font-weight: 900;
+    }
+
+    .name-field input {
+      min-height: 46px;
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid rgba(91,55,22,.38);
+      border-radius: 6px;
+      color: #25170d;
+      background: rgba(255,253,242,.9);
+      font: inherit;
+    }
+
+    .name-field input:disabled {
+      opacity: .78;
+      cursor: not-allowed;
+    }
+
+    .certificate-details {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-left: 4px solid #8b5b30;
+      color: #51351f;
+      background: rgba(255,250,229,.68);
+      font-size: .94rem;
+      line-height: 1.7;
+      white-space: pre-line;
+    }
+
+    .certificate-message {
+      min-height: 1.7em;
+      margin: 10px 0 0 !important;
+      color: #6e271f;
+      font-size: .94rem !important;
+      font-weight: 900;
+      text-align: left !important;
+    }
+
     .actions {
       display: flex;
       flex-wrap: wrap;
@@ -203,6 +318,14 @@
       .hint, .progress {
         display: none;
       }
+
+      .score-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .name-entry {
+        grid-template-columns: 1fr;
+      }
     }
   </style>
 </head>
@@ -226,6 +349,26 @@
 
 真相並非消失，
 而是藏在每一次選擇、每一句辯解、每一道不願承認的目光之中。</p>
+      <section id="certificatePanel" class="certificate-panel">
+        <span class="certificate-kicker">作業繳交憑證</span>
+        <h3>《竹藪中：迷霧審判錄》完成憑證</h3>
+        <p>輸入玩家姓名後即可產生憑證。同一次通關只會核發一組姓名、分數、時間與憑證編號。</p>
+        <div class="score-grid" aria-label="各幕分數">
+          <div class="score-item"><span>第一幕｜初步審問</span><strong id="actOneScore">-- / 100</strong></div>
+          <div class="score-item"><span>第二幕｜核心審訊</span><strong id="actTwoScore">-- / 100</strong></div>
+          <div class="score-item"><span>第三幕｜證詞比對</span><strong id="actThreeScore">-- / 100</strong></div>
+          <div class="score-item total"><span>總分</span><strong id="totalScore">-- / 300</strong></div>
+        </div>
+        <div class="name-entry">
+          <label class="name-field" for="playerName">
+            玩家姓名
+            <input id="playerName" type="text" maxlength="30" autocomplete="name" placeholder="請輸入真實姓名">
+          </label>
+          <button id="certificateBtn" class="primary-btn" type="button">產生並下載憑證</button>
+        </div>
+        <div id="certificateDetails" class="certificate-details" hidden></div>
+        <p id="certificateMessage" class="certificate-message" aria-live="polite"></p>
+      </section>
       <div class="actions">
         <button id="mapBtn" class="ghost-btn" type="button">回到審訊地圖</button>
         <button id="againBtn" class="primary-btn" type="button">再次探案</button>
@@ -278,8 +421,30 @@
       "core_tajomaru",
       "core_masago",
       "core_samurai",
-      "core_comparison_done"
+      "core_score_tajomaru",
+      "core_score_masago",
+      "core_score_samurai",
+      "core_comparison_done",
+      "comparison_score",
+      "bamboo_completed_at",
+      "bamboo_final_certificate",
+      "ending_seen"
     ];
+
+    const FIRST_ACT_REPORTS = [
+      { key: "bamboo_report_woodcutter", label: "樵夫" },
+      { key: "bamboo_report_monk", label: "行腳僧" },
+      { key: "bamboo_report_constable", label: "捕吏" },
+      { key: "bamboo_report_oldwoman", label: "老媼" }
+    ];
+
+    const CORE_ACT_SCORES = [
+      { key: "core_score_tajomaru", completion: "core_tajomaru", label: "多襄丸" },
+      { key: "core_score_masago", completion: "core_masago", label: "真砂" },
+      { key: "core_score_samurai", completion: "core_samurai", label: "武士亡魂" }
+    ];
+
+    const CERTIFICATE_KEY = "bamboo_final_certificate";
 
     let endingScene = "cutscene";
     let endingIndex = 0;
@@ -301,6 +466,7 @@
         sessionStorage.clear();
         location.href = "../第一幕：初步審問/竹藪中審訊/index.html";
       });
+      $("certificateBtn").addEventListener("click", handleCertificateClick);
       renderFrame();
     }
 
@@ -335,6 +501,309 @@
       $("caption").hidden = true;
       $("progress").hidden = true;
       $("summaryScreen").hidden = false;
+      if (!localStorage.getItem("bamboo_completed_at")) {
+        localStorage.setItem("bamboo_completed_at", String(Date.now()));
+      }
+      renderCertificatePanel();
+    }
+
+    function readStoredJson(key) {
+      const raw = localStorage.getItem(key);
+      if (!raw) return null;
+      try {
+        return JSON.parse(raw);
+      } catch (error) {
+        return null;
+      }
+    }
+
+    function clampScore(value) {
+      const number = Number(value);
+      return Number.isFinite(number) ? Math.max(0, Math.min(100, Math.round(number))) : null;
+    }
+
+    function getFirstActScore(item) {
+      const report = readStoredJson(item.key);
+      if (!report || report.status !== "passed") return null;
+      return clampScore(report.accuracy) ?? (report.preview ? 100 : null);
+    }
+
+    function getCoreActScore(item) {
+      if (!localStorage.getItem(item.completion)) return null;
+      return clampScore(localStorage.getItem(item.key)) ?? 100;
+    }
+
+    function averageScores(items) {
+      if (!items.length || items.some(item => item.score === null)) return null;
+      return Math.round(items.reduce((sum, item) => sum + item.score, 0) / items.length);
+    }
+
+    function getScoreSnapshot() {
+      const firstDetails = FIRST_ACT_REPORTS.map(item => ({ ...item, score: getFirstActScore(item) }));
+      const coreDetails = CORE_ACT_SCORES.map(item => ({ ...item, score: getCoreActScore(item) }));
+      const actOne = averageScores(firstDetails);
+      const actTwo = averageScores(coreDetails);
+      const actThree = localStorage.getItem("core_comparison_done")
+        ? (clampScore(localStorage.getItem("comparison_score")) ?? 100)
+        : null;
+      const ready = [actOne, actTwo, actThree].every(score => score !== null);
+      return {
+        ready,
+        actOne,
+        actTwo,
+        actThree,
+        total: ready ? actOne + actTwo + actThree : null,
+        firstDetails,
+        coreDetails
+      };
+    }
+
+    function getStoredCertificate() {
+      const record = readStoredJson(CERTIFICATE_KEY);
+      return record && record.id && record.playerName ? record : null;
+    }
+
+    function setScoreText(id, score, maximum) {
+      $(id).textContent = score === null ? `-- / ${maximum}` : `${score} / ${maximum}`;
+    }
+
+    function renderCertificatePanel() {
+      const existing = getStoredCertificate();
+      const scores = existing?.scores || getScoreSnapshot();
+      setScoreText("actOneScore", scores.actOne, 100);
+      setScoreText("actTwoScore", scores.actTwo, 100);
+      setScoreText("actThreeScore", scores.actThree, 100);
+      setScoreText("totalScore", scores.total, 300);
+
+      if (existing) {
+        $("playerName").value = existing.playerName;
+        $("playerName").disabled = true;
+        $("certificateBtn").disabled = false;
+        $("certificateBtn").textContent = "重新下載同一張憑證";
+        $("certificateDetails").hidden = false;
+        $("certificateDetails").textContent = [
+          `憑證編號：${existing.id}`,
+          `完成時間：${formatDateTime(existing.completedAt)}`,
+          `憑證產生時間：${formatDateTime(existing.issuedAt)}`,
+          `遊戲時長：${formatDuration(existing.durationMs)}`
+        ].join("\n");
+        $("certificateMessage").textContent = "本次通關憑證已鎖定；再次下載會取得相同姓名、分數、時間與編號。";
+        return;
+      }
+
+      $("playerName").disabled = false;
+      $("certificateBtn").textContent = "產生並下載憑證";
+      $("certificateBtn").disabled = !scores.ready;
+      $("certificateDetails").hidden = true;
+      $("certificateMessage").textContent = scores.ready
+        ? "請確認姓名後產生憑證；核發後姓名與分數將鎖定。"
+        : "尚缺少完整通關紀錄，需完成第一至第三幕後才能核發憑證。";
+    }
+
+    function handleCertificateClick(event) {
+      event.stopPropagation();
+      const existing = getStoredCertificate();
+      if (existing) {
+        downloadCertificate(existing);
+        $("certificateMessage").textContent = "已重新下載同一張完成憑證。";
+        return;
+      }
+
+      const playerName = $("playerName").value.trim().replace(/\s+/g, " ");
+      const scores = getScoreSnapshot();
+      if (!scores.ready) {
+        $("certificateMessage").textContent = "通關紀錄尚未完整，暫時無法產生憑證。";
+        return;
+      }
+      if (!playerName) {
+        $("playerName").focus();
+        $("certificateMessage").textContent = "請先輸入玩家姓名。";
+        return;
+      }
+
+      const issuedAt = Date.now();
+      const completedAt = Number(localStorage.getItem("bamboo_completed_at")) || issuedAt;
+      const startAt = Number(localStorage.getItem("adventure_start")) || completedAt;
+      const record = {
+        version: 1,
+        id: createCertificateId(issuedAt),
+        playerName,
+        startAt,
+        completedAt,
+        issuedAt,
+        durationMs: Math.max(0, completedAt - startAt),
+        scores,
+        preview: FIRST_ACT_REPORTS.some(item => Boolean(readStoredJson(item.key)?.preview))
+      };
+      localStorage.setItem(CERTIFICATE_KEY, JSON.stringify(record));
+      renderCertificatePanel();
+      downloadCertificate(record);
+      $("certificateMessage").textContent = "完成憑證已產生並下載。請將圖片上傳至作業繳交區。";
+    }
+
+    function createCertificateId(timestamp) {
+      const date = new Date(timestamp);
+      const datePart = [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+        .map((value, index) => String(value).padStart(index === 0 ? 4 : 2, "0"))
+        .join("");
+      const random = new Uint32Array(1);
+      crypto.getRandomValues(random);
+      return `BAMBOO-${datePart}-${random[0].toString(36).toUpperCase().padStart(7, "0").slice(-7)}`;
+    }
+
+    function formatDateTime(timestamp) {
+      return new Intl.DateTimeFormat("zh-TW", {
+        timeZone: "Asia/Taipei",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false
+      }).format(new Date(timestamp));
+    }
+
+    function formatDuration(durationMs) {
+      const totalSeconds = Math.max(0, Math.floor(durationMs / 1000));
+      const hours = Math.floor(totalSeconds / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+      return `${hours ? `${hours} 小時 ` : ""}${minutes} 分 ${String(seconds).padStart(2, "0")} 秒`;
+    }
+
+    function drawWrappedText(context, text, x, y, maxWidth, lineHeight) {
+      const chars = [...text];
+      const lines = [];
+      let line = "";
+      chars.forEach(char => {
+        const next = line + char;
+        if (context.measureText(next).width > maxWidth && line) {
+          lines.push(line);
+          line = char;
+        } else {
+          line = next;
+        }
+      });
+      if (line) lines.push(line);
+      lines.forEach((item, index) => context.fillText(item, x, y + index * lineHeight));
+      return y + lines.length * lineHeight;
+    }
+
+    function downloadCertificate(record) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1800;
+      canvas.height = 1273;
+      const context = canvas.getContext("2d");
+      const font = '"Noto Serif TC", "PMingLiU", "MingLiU", serif';
+      const paper = context.createLinearGradient(0, 0, 0, canvas.height);
+      paper.addColorStop(0, "#f5e8c5");
+      paper.addColorStop(.5, "#ead5a5");
+      paper.addColorStop(1, "#d6b97c");
+      context.fillStyle = paper;
+      context.fillRect(0, 0, canvas.width, canvas.height);
+
+      context.strokeStyle = "#51351f";
+      context.lineWidth = 8;
+      context.strokeRect(54, 54, canvas.width - 108, canvas.height - 108);
+      context.strokeStyle = "#a7773e";
+      context.lineWidth = 2;
+      context.strokeRect(76, 76, canvas.width - 152, canvas.height - 152);
+
+      context.textAlign = "center";
+      context.fillStyle = "#6e271f";
+      context.font = `900 74px ${font}`;
+      context.fillText("《竹藪中：迷霧審判錄》", canvas.width / 2, 170);
+      context.font = `900 42px ${font}`;
+      context.fillStyle = "#51351f";
+      context.fillText("互動學習完成憑證", canvas.width / 2, 235);
+
+      context.font = `400 28px ${font}`;
+      context.fillText("茲證明", canvas.width / 2, 300);
+      context.font = `900 70px ${font}`;
+      context.fillStyle = "#26180f";
+      context.fillText(record.playerName, canvas.width / 2, 390);
+      context.font = `400 28px ${font}`;
+      context.fillStyle = "#51351f";
+      context.fillText("已完成三幕審訊、證詞分析與真相辨析任務", canvas.width / 2, 442);
+
+      const boxY = 500;
+      const boxWidth = 480;
+      const boxHeight = 225;
+      const gap = 36;
+      const startX = (canvas.width - (boxWidth * 3 + gap * 2)) / 2;
+      const acts = [
+        {
+          title: "第一幕｜初步審問",
+          score: record.scores.actOne,
+          detail: record.scores.firstDetails.map(item => `${item.label} ${item.score}`).join("｜")
+        },
+        {
+          title: "第二幕｜核心審訊",
+          score: record.scores.actTwo,
+          detail: record.scores.coreDetails.map(item => `${item.label} ${item.score}`).join("｜")
+        },
+        { title: "第三幕｜證詞比對", score: record.scores.actThree, detail: "事實、推論與敘事立場辨析" }
+      ];
+
+      acts.forEach((act, index) => {
+        const x = startX + index * (boxWidth + gap);
+        context.fillStyle = "rgba(255,250,229,.58)";
+        context.fillRect(x, boxY, boxWidth, boxHeight);
+        context.strokeStyle = "#8b5b30";
+        context.lineWidth = 2;
+        context.strokeRect(x, boxY, boxWidth, boxHeight);
+        context.fillStyle = "#51351f";
+        context.font = `900 28px ${font}`;
+        context.fillText(act.title, x + boxWidth / 2, boxY + 48);
+        context.fillStyle = "#6e271f";
+        context.font = `900 58px ${font}`;
+        context.fillText(`${act.score} / 100`, x + boxWidth / 2, boxY + 122);
+        context.fillStyle = "#74522d";
+        context.font = `400 21px ${font}`;
+        drawWrappedText(context, act.detail, x + boxWidth / 2, boxY + 166, boxWidth - 46, 28);
+      });
+
+      context.fillStyle = "rgba(110,39,31,.1)";
+      context.fillRect(210, 770, canvas.width - 420, 112);
+      context.fillStyle = "#6e271f";
+      context.font = `900 34px ${font}`;
+      context.fillText("審訊總分", canvas.width / 2 - 170, 838);
+      context.font = `900 68px ${font}`;
+      context.fillText(`${record.scores.total} / 300`, canvas.width / 2 + 170, 846);
+
+      context.textAlign = "left";
+      context.fillStyle = "#51351f";
+      context.font = `400 25px ${font}`;
+      const timeX = 240;
+      context.fillText(`遊戲開始時間：${formatDateTime(record.startAt)}`, timeX, 950);
+      context.fillText(`遊戲完成時間：${formatDateTime(record.completedAt)}`, timeX, 995);
+      context.fillText(`憑證產生時間：${formatDateTime(record.issuedAt)}`, timeX, 1040);
+      context.fillText(`本次遊戲時長：${formatDuration(record.durationMs)}`, timeX, 1085);
+
+      context.textAlign = "center";
+      context.fillStyle = "#6e271f";
+      context.font = `900 27px ${font}`;
+      context.fillText(`憑證編號｜${record.id}`, canvas.width / 2, 1155);
+      context.fillStyle = "#74522d";
+      context.font = `400 21px ${font}`;
+      context.fillText("每次完整探案可取得一張新的完成憑證", canvas.width / 2, 1195);
+
+      if (record.preview) {
+        context.save();
+        context.translate(canvas.width / 2, canvas.height / 2);
+        context.rotate(-Math.PI / 7);
+        context.fillStyle = "rgba(110,39,31,.13)";
+        context.font = `900 120px ${font}`;
+        context.fillText("教師測試版", 0, 0);
+        context.restore();
+      }
+
+      const safeName = record.playerName.replace(/[\\/:*?"<>|]/g, "_");
+      const link = document.createElement("a");
+      link.download = `竹藪中_完成憑證_${safeName}_${record.id}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
     }
   </script>
   <script src="../music-player.js"></script>
