@@ -527,12 +527,12 @@
       { id: "t4", text: "誰先逃走：真砂在決鬥時逃走", answer: "tajomaru", topic: "escape" },
       { id: "t5", text: "真砂形象：激起慾望、要求兩男決鬥的女人", answer: "tajomaru", topic: "masago-image" },
       { id: "m1", text: "武士死因：被真砂以匕首刺死", answer: "masago", topic: "death" },
-      { id: "m2", text: "凶器：匕首", answer: "masago", topic: "weapon" },
+      { id: "m2", text: "凶器：匕首", answer: "masago", accepts: ["masago", "samurai"], topic: "weapon" },
       { id: "m3", text: "誰鬆綁：真砂殺夫後替武士解開繩子", answer: "masago", topic: "untie" },
       { id: "m4", text: "誰先逃走：多襄丸先逃走", answer: "masago", topic: "escape" },
       { id: "m5", text: "真砂形象：受辱後因丈夫眼神而崩潰的女人", answer: "masago", topic: "masago-image" },
       { id: "s1", text: "武士死因：自己以匕首自殺", answer: "samurai", topic: "death" },
-      { id: "s2", text: "凶器：匕首", answer: "samurai", topic: "weapon" },
+      { id: "s2", text: "凶器：匕首", answer: "samurai", accepts: ["masago", "samurai"], topic: "weapon" },
       { id: "s3", text: "誰鬆綁：多襄丸離開前割斷繩子", answer: "samurai", topic: "untie" },
       { id: "s4", text: "誰先逃走：真砂先逃走，多襄丸後離開", answer: "samurai", topic: "escape" },
       { id: "s5", text: "真砂形象：被強盜誘惑、甚至要求殺夫的女人", answer: "samurai", topic: "masago-image" }
@@ -632,7 +632,7 @@
     function renderTray() {
       const remaining = shuffle(CARDS.filter(card => !placed.has(card.id)));
       $("tray").innerHTML = remaining.map(card => `
-        <div class="card" draggable="true" data-card="${card.id}" data-answer="${card.answer}" data-topic="${card.topic}">${card.text}</div>
+        <div class="card" draggable="true" data-card="${card.id}" data-answer="${card.answer}" data-accepts="${(card.accepts || [card.answer]).join(",")}" data-topic="${card.topic}">${card.text}</div>
       `).join("");
       bindCards();
     }
@@ -698,7 +698,8 @@
 
     function handleDrop(cell, card) {
       if (card.classList.contains("locked")) return;
-      if (card.dataset.answer !== cell.dataset.column) {
+      const acceptedColumns = card.dataset.accepts.split(",");
+      if (!acceptedColumns.includes(cell.dataset.column)) {
         wrongDrops += 1;
         cell.classList.remove("wrong");
         void cell.offsetWidth;
@@ -708,9 +709,19 @@
       }
 
       const destination = document.querySelector(
-        `.evidence-cell[data-column="${card.dataset.answer}"][data-topic="${card.dataset.topic}"]`
+        `.evidence-cell[data-column="${cell.dataset.column}"][data-topic="${card.dataset.topic}"]`
       );
       if (!destination) return;
+
+      // 真砂與武士亡魂都主張凶器是匕首；兩張同文字卡可互換，
+      // 但每份證詞的「凶器」格仍只能放置一張。
+      if (destination.querySelector(".card.locked")) {
+        destination.classList.remove("wrong");
+        void destination.offsetWidth;
+        destination.classList.add("wrong");
+        showToast("這一欄已經有匕首線索，另一張請放到另一份同樣主張匕首的證詞。");
+        return;
+      }
 
       card.classList.add("locked");
       card.draggable = false;
